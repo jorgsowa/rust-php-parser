@@ -687,6 +687,12 @@ mod tests {
             "?",
         ),
         (
+            ForbiddenRule::ReadonlyPropertyDefault,
+            PhpVersion::Php85,
+            "<?php class A { public readonly int $x = 1; }",
+            "1",
+        ),
+        (
             ForbiddenRule::NeverReturn,
             PhpVersion::Php81,
             "<?php $f = fn(): never => 1;",
@@ -774,9 +780,6 @@ mod tests {
                     "set { yield 1; }",
                 ),
             ],
-            ForbiddenRule::ReadonlyPropertyDefault => {
-                &[("<?php class A { public readonly int $x = 1; }", "1")]
-            }
             ForbiddenRule::DuplicateParameter => &[("<?php function f($a, $a) {}", "$a")],
             ForbiddenRule::ReassignThis => &[
                 ("<?php function f() { $this = 1; }", "$this"),
@@ -977,6 +980,7 @@ mod tests {
             | ForbiddenRule::UnpackStringKeys
             | ForbiddenRule::UnsupportedOperandTypes
             | ForbiddenRule::PartialApplicationWithUnpacking
+            | ForbiddenRule::ReadonlyPropertyDefault
             | ForbiddenRule::EnumCaseValueType
             | ForbiddenRule::DuplicateEnumCaseValue
             | ForbiddenRule::Other => &[],

@@ -1,6 +1,6 @@
 # Rust PHP Parser
 
-A fast, fault-tolerant PHP parser written in Rust. Produces a full typed AST with source spans, recovers from syntax errors, and covers PHP 7.4–8.5 syntax (plus PHP 8.6 partial function application).
+A fast, fault-tolerant PHP parser written in Rust. Produces a full typed AST with source spans, recovers from syntax errors, and covers PHP 7.4–8.6 syntax.
 
 **[Try the interactive playground →](https://jorgsowa.github.io/rust-php-parser/)** · **[AST Node Reference →](https://jorgsowa.github.io/rust-php-parser/#docs)**
 
@@ -54,7 +54,7 @@ The source must be UTF-8. Convert files in legacy encodings (Latin-1, Windows-12
 
 ### Version-aware parsing
 
-The parser targets PHP 8.5 by default. Use `parse_with()` and `ParseOptions` to target another version, such as `Php86`:
+The parser targets PHP 8.6 by default. Use `parse_with()` and `ParseOptions` to target another version:
 
 ```rust
 use php_rs_parser::{parse_with, ParseOptions, PhpVersion};
@@ -67,7 +67,7 @@ let result = parse_with(
 assert!(!result.errors.is_empty());
 ```
 
-Supported versions: `Php74`, `Php80`, `Php81`, `Php82`, `Php83`, `Php84`, `Php85`, `Php86` (unreleased, partial function application only).
+Supported versions: `Php74`, `Php80`, `Php81`, `Php82`, `Php83`, `Php84`, `Php85`, `Php86` (unreleased).
 
 ### Error recovery
 

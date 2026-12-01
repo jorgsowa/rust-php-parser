@@ -1,6 +1,6 @@
 # php-rs-parser
 
-Fast, fault-tolerant PHP parser producing a typed AST with source spans. Covers PHP 7.4–8.5 syntax (plus PHP 8.6 partial function application) and recovers from syntax errors.
+Fast, fault-tolerant PHP parser producing a typed AST with source spans. Covers PHP 7.4–8.6 syntax and recovers from syntax errors.
 
 ```rust
 let result = php_rs_parser::parse("<?php echo 'Hello, world!';");

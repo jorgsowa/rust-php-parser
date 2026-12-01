@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- The default target version is PHP 8.6 (`php-ast`, `php-rs-parser`, `php-printer`, `php-wasm`, `playground`).
+
 ## [0.29.1] - 2026-11-10
 
 Four more cases match `php -l`, and the playground has a light theme.
