@@ -993,6 +993,9 @@ fn parse_foreach<'arena, 'src>(parser: &'_ mut Parser<'arena, 'src>) -> Stmt<'ar
         expr::check_write_target(parser, k, false);
         expr::check_special_variable_write(parser, k, expr::WriteKind::Assign);
     }
+    if by_ref {
+        expr::check_by_ref_foreach_collection(parser, &collection);
+    }
     expr::check_write_target(parser, &value, true);
     expr::check_special_variable_write(parser, &value, expr::WriteKind::Assign);
     expr::check_list_entries(parser, &value);

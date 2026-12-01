@@ -172,6 +172,38 @@ pub(crate) fn check_write_target(
     parser.forbid(rule, message, target.span);
 }
 
+/// Report a by-reference `foreach` over a built-in call's result or a fetch from it.
+pub(crate) fn check_by_ref_foreach_collection(
+    parser: &mut Parser<'_, '_>,
+    collection: &Expr<'_, '_>,
+) {
+    let mut base = &collection.kind;
+    loop {
+        match base {
+            ExprKind::ArrayAccess(a) => base = &a.array.kind,
+            ExprKind::PropertyAccess(p) => base = &p.object.kind,
+            ExprKind::Parenthesized(inner) => base = &inner.kind,
+            _ => break,
+        }
+    }
+    // `clone` is a built-in function from PHP 8.5.
+    let clone = matches!(base, ExprKind::Clone(_) | ExprKind::CloneWith(..))
+        && parser.version >= PhpVersion::Php85;
+    // PHP 8.4 and 8.5 reject a frameless call only as the whole collection.
+    let mut bare = &collection.kind;
+    while let ExprKind::Parenthesized(inner) = bare {
+        bare = &inner.kind;
+    }
+    let frameless = matches!(bare, ExprKind::FunctionCall(call) if special_calls::is_frameless_call(parser, call));
+    if clone || frameless || builtin_call_base(parser, &collection.kind, true) {
+        parser.forbid(
+            ForbiddenRule::BuiltinResultWrite,
+            "Cannot use result of built-in function in write context",
+            collection.span,
+        );
+    }
+}
+
 /// Report each element of a destructuring list that PHP cannot assign to, in nested lists too.
 fn check_destructure_elements(parser: &mut Parser<'_, '_>, elems: &[ArrayElement<'_, '_>]) {
     for el in elems.iter() {
@@ -1997,6 +2029,19 @@ fn write_message(
     })
 }
 
+/// True for `f(...)` and a call with a `?` or `...` placeholder, both Closure creations.
+pub(crate) fn is_closure_creation(kind: &ExprKind<'_, '_>) -> bool {
+    let args = match kind {
+        ExprKind::CallableCreate(_) => return true,
+        ExprKind::FunctionCall(call) => &call.args,
+        ExprKind::MethodCall(call) | ExprKind::NullsafeMethodCall(call) => &call.args,
+        ExprKind::StaticMethodCall(call) => &call.args,
+        ExprKind::StaticMethodCallDynamic(call) => &call.args,
+        _ => return false,
+    };
+    args.iter().any(Arg::is_placeholder)
+}
+
 /// True if `kind` is a call PHP compiles as a built-in, or with `bare` false, a fetch from one.
 fn builtin_call_base(parser: &Parser<'_, '_>, kind: &ExprKind<'_, '_>, bare: bool) -> bool {
     let mut cur = kind;
@@ -2009,6 +2054,7 @@ fn builtin_call_base(parser: &Parser<'_, '_>, kind: &ExprKind<'_, '_>, bare: boo
                 cur = &inner.kind;
                 continue;
             }
+            _ if is_closure_creation(cur) => return saw_access,
             ExprKind::FunctionCall(call) => {
                 return saw_access && special_calls::is_special_builtin_call(parser, call)
             }
@@ -2250,10 +2296,7 @@ fn parse_assign_continuation<'arena, 'src>(
             "Cannot assign reference to non referenceable value",
             rhs.span,
         );
-    } else if by_ref
-        && (matches!(rhs.kind, ExprKind::CallableCreate(_))
-            || builtin_call_base(parser, &rhs.kind, true))
-    {
+    } else if by_ref && builtin_call_base(parser, &rhs.kind, true) {
         parser.forbid(
             ForbiddenRule::BuiltinResultWrite,
             "Cannot use result of built-in function in write context",
@@ -2509,6 +2552,16 @@ fn parse_expr_rest<'arena, 'src>(
                         }
                         ArgListResult::Args(args) => {
                             let span = parser.span_from(lhs.span.start);
+                            if args.iter().any(Arg::is_placeholder)
+                                && ((is_nullsafe && !is_this(&lhs.kind))
+                                    || nullsafe_link(&lhs.kind, true))
+                            {
+                                parser.forbid(
+                                    ForbiddenRule::NullsafeClosureCreation,
+                                    "Cannot combine nullsafe operator with Closure creation",
+                                    span,
+                                );
+                            }
                             let call = parser.alloc(MethodCallExpr {
                                 object: parser.alloc(lhs),
                                 method: parser.alloc(member),

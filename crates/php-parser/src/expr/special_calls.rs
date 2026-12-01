@@ -34,14 +34,20 @@ const FRAMELESS_86: &[(&str, &[usize])] = &[
     ("trim", &[1, 2]),
 ];
 
-/// True if PHP compiles `call` to an instruction whose result it cannot write to, which it
-/// does for some internal functions called by their global name.
-pub(super) fn is_special_builtin_call(
-    parser: &Parser<'_, '_>,
-    call: &FunctionCallExpr<'_, '_>,
-) -> bool {
+/// Functions in [`FRAMELESS_86`] that PHP 8.4 and 8.5 still call with a frame.
+const FRAMELESS_FROM_86: &[&str] = &[
+    "clamp",
+    "ltrim",
+    "rtrim",
+    "str_ends_with",
+    "strtolower",
+    "strtoupper",
+];
+
+/// Lowercase global function name of `call`, if it passes only positional arguments.
+fn global_builtin_name(parser: &Parser<'_, '_>, call: &FunctionCallExpr<'_, '_>) -> Option<String> {
     let ExprKind::Name(name) = &call.name.kind else {
-        return false;
+        return None;
     };
     let word = match (name.kind(), name.parts_slice()) {
         (NameKind::FullyQualified, [word]) => *word,
@@ -49,12 +55,12 @@ pub(super) fn is_special_builtin_call(
             match parser.function_imports.get(&CaseInsensitive(word)) {
                 // An import of a namespaced function names no built-in.
                 Some([target]) => *target,
-                Some(_) => return false,
+                Some(_) => return None,
                 None if parser.namespace.is_none() => *word,
-                None => return false,
+                None => return None,
             }
         }
-        _ => return false,
+        _ => return None,
     };
     // An import of a namespaced function names no built-in.
     if word.contains('\\')
@@ -63,16 +69,38 @@ pub(super) fn is_special_builtin_call(
             .iter()
             .any(|arg| arg.name.is_some() || !matches!(arg.kind, ArgKind::Value(_)))
     {
+        return None;
+    }
+    Some(word.to_ascii_lowercase())
+}
+
+/// True if PHP calls `call` without a frame, which it does from PHP 8.4.
+pub(super) fn is_frameless_call(parser: &Parser<'_, '_>, call: &FunctionCallExpr<'_, '_>) -> bool {
+    if parser.version < PhpVersion::Php84 {
         return false;
     }
+    let Some(lower) = global_builtin_name(parser, call) else {
+        return false;
+    };
+    let args = call.args.len();
+    FRAMELESS_86
+        .iter()
+        .any(|(name, counts)| *name == lower && counts.contains(&args))
+        && (parser.version >= PhpVersion::Php86 || !FRAMELESS_FROM_86.contains(&lower.as_str()))
+}
+
+/// True if PHP compiles `call` to an instruction whose result it cannot write to, which it
+/// does for some internal functions called by their global name.
+pub(super) fn is_special_builtin_call(
+    parser: &Parser<'_, '_>,
+    call: &FunctionCallExpr<'_, '_>,
+) -> bool {
+    let Some(lower) = global_builtin_name(parser, call) else {
+        return false;
+    };
     let version = parser.version;
     let args = call.args.len();
-    let lower = word.to_ascii_lowercase();
-    if version >= PhpVersion::Php86
-        && FRAMELESS_86
-            .iter()
-            .any(|(name, counts)| *name == lower && counts.contains(&args))
-    {
+    if version >= PhpVersion::Php86 && is_frameless_call(parser, call) {
         return true;
     }
     match lower.as_str() {

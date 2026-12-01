@@ -11,6 +11,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - The default target version is PHP 8.6 (`php-ast`, `php-rs-parser`, `php-printer`, `php-wasm`, `playground`).
 
+### Fixed
+
+- From PHP 8.6, a call with a placeholder is a Closure creation like `f(...)`: writing to it or through it, as in `f(?)[0] = 1` or `$r = &$o->m(?)`, is an error (`Cannot use result of built-in function in write context`), and so is a nullsafe call with a placeholder, as in `$o?->m(?)` (`Cannot combine nullsafe operator with Closure creation`) (`php-rs-parser`).
+- A by-reference `foreach` over the result of a call PHP compiles as a built-in, as in `foreach (strlen($a) as &$v)`, `foreach (f(...) as &$v)` or, from PHP 8.5, `foreach (clone $a as &$v)`, and `f(...)[0]` passed by reference to an internal function, as in `sort(f(...)[0])`, are errors (`Cannot use result of built-in function in write context`) (`php-rs-parser`).
+
 ## [0.29.1] - 2026-11-10
 
 Four more cases match `php -l`, and the playground has a light theme.
