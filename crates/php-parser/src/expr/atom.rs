@@ -1408,6 +1408,9 @@ fn parse_new_expr<'arena, 'src>(parser: &'_ mut Parser<'arena, 'src>) -> Expr<'a
         let class_name = scope.name.clone();
         let members = stmt::parse_class_members(parser, false, false, scope);
         stmt::check_abstract_members(parser, &class_name, &members, true);
+        if extends.is_none() && implements.is_empty() {
+            stmt::check_override_without_parent(parser, &class_name, &members);
+        }
         if anon_readonly {
             stmt::check_readonly_class_members(parser, &class_name, &members);
         }

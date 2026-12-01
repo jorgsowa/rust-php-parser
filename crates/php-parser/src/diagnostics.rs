@@ -631,6 +631,8 @@ forbidden_rules! {
     NoDiscardOnInvalidTarget = "no-discard-on-invalid-target", Compile;
     /// `#[\NoDiscard]` is applied to a function that returns no value.
     NoDiscardWithoutReturnValue = "no-discard-without-return-value", Compile;
+    /// `#[\Override]` is on a member of a class with no parent, interface or trait to override.
+    OverrideWithoutParent = "override-without-parent", Compile;
     /// A control character appears in code.
     UnexpectedCharacter = "unexpected-character", Parse;
     /// A cast token such as `(int)` where no cast can start, as in `foo(int)`.
@@ -972,6 +974,7 @@ mod tests {
             ForbiddenRule::RepeatedAttribute => &[("<?php #[Override, Override] function f() {}", "Override"),],
             ForbiddenRule::NoDiscardOnInvalidTarget => &[("<?php class A { public $x { #[NoDiscard] get => 1; } }", "NoDiscard"), ("<?php class A { #[NoDiscard] function __construct() {} }", "NoDiscard"),],
             ForbiddenRule::NoDiscardWithoutReturnValue => &[("<?php #[NoDiscard] function f(): void {}", "NoDiscard"),],
+            ForbiddenRule::OverrideWithoutParent => &[("<?php class A { #[Override] function f() {} }", "Override"), ("<?php interface I { #[\\Override] function f(); }", "\\Override"),],
             ForbiddenRule::UnexpectedCharacter => &[("<?php $a\x01\x02 = 1;", "\x01\x02"), ("<?php $a =\x0c1;", "\x0c"),],
             ForbiddenRule::TryWithoutCatchOrFinally => &[("<?php try {}", "try {}"),],
             ForbiddenRule::UnexpectedCast => &[("<?php foo(int);", "(int)"), ("<?php if ( float ) {}", "( float )"),],

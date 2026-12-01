@@ -13,8 +13,8 @@ mod class;
 mod enum_decl;
 mod trait_use;
 
-pub(crate) use class::check_abstract_members;
 pub(crate) use class::validate_class_ref;
+pub(crate) use class::{check_abstract_members, check_override_without_parent};
 pub use class::{check_readonly_class_members, parse_class_members, parse_name_list};
 
 /// Push the next statement, or the inline HTML or `<?=` echo between PHP tags; a `?>`

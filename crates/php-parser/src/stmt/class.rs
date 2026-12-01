@@ -173,6 +173,9 @@ pub(super) fn parse_class<'arena, 'src>(
     if !modifiers.is_abstract {
         check_abstract_members(parser, &class_name, &members, false);
     }
+    if extends.is_none() && implements.is_empty() {
+        check_override_without_parent(parser, &class_name, &members);
+    }
     if modifiers.is_readonly {
         check_readonly_class_members(parser, &class_name, &members);
     }
@@ -1196,6 +1199,122 @@ pub(super) fn report_redeclared_method<'src>(
                 format!("Cannot redeclare {}{name}()", parser.class_member_prefix()),
                 span,
             );
+        }
+    }
+}
+
+/// Report `#[\Override]` in a class with no parent, interface, trait or `__toString()`.
+pub(crate) fn check_override_without_parent(
+    parser: &mut Parser<'_, '_>,
+    class_name: &str,
+    members: &[ClassMember<'_, '_>],
+) {
+    if parser.version < PhpVersion::Php83 {
+        return;
+    }
+    fn names_class(hint: &TypeHint<'_, '_>) -> bool {
+        match &hint.kind {
+            TypeHintKind::Named(_) => true,
+            TypeHintKind::Keyword(builtin, _) => matches!(
+                builtin,
+                BuiltinType::Self_ | BuiltinType::Parent_ | BuiltinType::Static
+            ),
+            TypeHintKind::Nullable(inner) => names_class(inner),
+            TypeHintKind::Union(types) | TypeHintKind::Intersection(types) => {
+                types.iter().any(names_class)
+            }
+            _ => true,
+        }
+    }
+    // A `set` hook typed with a class is checked against its property only when PHP links the class.
+    let set_hook_with_class = |hooks: &[PropertyHook<'_, '_>]| {
+        hooks.iter().any(|hook| {
+            hook.kind == PropertyHookKind::Set
+                && hook
+                    .params
+                    .iter()
+                    .any(|p| p.type_hint.as_ref().is_some_and(|hint| names_class(hint)))
+        })
+    };
+    let linked_later = members.iter().any(|member| match &member.kind {
+        ClassMemberKind::TraitUse(_) => true,
+        ClassMemberKind::Method(method) => {
+            method
+                .name
+                .as_str()
+                .is_some_and(|name| name.eq_ignore_ascii_case("__toString"))
+                || method
+                    .params
+                    .iter()
+                    .any(|p| is_promoted_param(p) && set_hook_with_class(&p.hooks))
+        }
+        ClassMemberKind::Property(property) => set_hook_with_class(&property.hooks),
+        _ => false,
+    });
+    if linked_later {
+        return;
+    }
+    // Each member as PHP names it, with the kind of parent member it lacks.
+    let mut found: Vec<(String, &'static str, Span)> = Vec::new();
+    for member in members {
+        match &member.kind {
+            ClassMemberKind::Method(method) => {
+                if let Some(span) = parser.applied_override(&method.attributes, AttrTarget::Method)
+                {
+                    found.push((format!("{class_name}::{}()", method.name), "method", span));
+                }
+                for param in method.params.iter().filter(|p| is_promoted_param(p)) {
+                    let property = format!("{class_name}::${}", param.name);
+                    if let Some(span) =
+                        parser.applied_override(&param.attributes, AttrTarget::Property)
+                    {
+                        found.push((property.clone(), "property", span));
+                    }
+                    push_hook_overrides(parser, &property, &param.hooks, &mut found);
+                }
+            }
+            ClassMemberKind::Property(decl) => {
+                let property = format!("{class_name}::${}", decl.name);
+                if let Some(span) = parser.applied_override(&decl.attributes, AttrTarget::Property)
+                {
+                    found.push((property.clone(), "property", span));
+                }
+                push_hook_overrides(parser, &property, &decl.hooks, &mut found);
+            }
+            ClassMemberKind::ClassConst(constant) => {
+                if let Some(span) =
+                    parser.applied_override(&constant.attributes, AttrTarget::ClassConst)
+                {
+                    found.push((format!("{class_name}::{}", constant.name), "constant", span));
+                }
+            }
+            _ => {}
+        }
+    }
+    for (member, kind, span) in found {
+        parser.forbid(
+            ForbiddenRule::OverrideWithoutParent,
+            format!("{member} has #[\\Override] attribute, but no matching parent {kind} exists"),
+            span,
+        );
+    }
+}
+
+/// Add each hook of `property` that has `#[\Override]`, named as PHP names hook methods.
+fn push_hook_overrides(
+    parser: &Parser<'_, '_>,
+    property: &str,
+    hooks: &[PropertyHook<'_, '_>],
+    found: &mut Vec<(String, &'static str, Span)>,
+) {
+    for hook in hooks {
+        if let Some(span) = parser.applied_override(&hook.attributes, AttrTarget::Method) {
+            let kind = if hook.kind == PropertyHookKind::Set {
+                "set"
+            } else {
+                "get"
+            };
+            found.push((format!("{property}::{kind}()"), "method", span));
         }
     }
 }
@@ -2770,7 +2889,11 @@ pub(super) fn parse_interface<'arena, 'src>(
         &attributes,
         &AttrSite::class(ClassKind::Interface, &scope.name),
     );
+    let interface_name = scope.name.clone();
     let members = parse_class_members(parser, true, false, scope);
+    if extends.is_empty() {
+        check_override_without_parent(parser, &interface_name, &members);
+    }
     parser.expect_body_close(open);
     let end = parser.previous_end();
 

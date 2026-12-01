@@ -212,6 +212,29 @@ fn allowed_targets(mask: u8) -> String {
 }
 
 impl<'arena, 'src> Parser<'arena, 'src> {
+    /// Span of an `#[\Override]` in `attributes` that PHP applies to `target`.
+    pub(crate) fn applied_override(
+        &self,
+        attributes: &[Attribute<'arena, 'src>],
+        target: AttrTarget,
+    ) -> Option<Span> {
+        let applies = INTERNAL_ATTRIBUTES.iter().any(|a| {
+            a.lower_name == "override"
+                && self.version >= a.since
+                && a.targets_for(self.version) & target.bit() != 0
+        });
+        if !applies {
+            return None;
+        }
+        attributes
+            .iter()
+            .find(|a| {
+                self.resolve_class_name(&a.name)
+                    .eq_ignore_ascii_case("override")
+            })
+            .map(|a| a.span)
+    }
+
     /// Report built-in attributes that target the wrong declaration or are repeated.
     pub(crate) fn check_attributes(
         &mut self,
