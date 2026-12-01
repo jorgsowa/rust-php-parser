@@ -15,7 +15,6 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - From PHP 8.6, a call with a placeholder is a Closure creation like `f(...)`: writing to it or through it, as in `f(?)[0] = 1` or `$r = &$o->m(?)`, is an error (`Cannot use result of built-in function in write context`), and so is a nullsafe call with a placeholder, as in `$o?->m(?)` (`Cannot combine nullsafe operator with Closure creation`) (`php-rs-parser`).
 - A by-reference `foreach` over the result of a call PHP compiles as a built-in, as in `foreach (strlen($a) as &$v)`, `foreach (f(...) as &$v)` or, from PHP 8.5, `foreach (clone $a as &$v)`, and `f(...)[0]` passed by reference to an internal function, as in `sort(f(...)[0])`, are errors (`Cannot use result of built-in function in write context`) (`php-rs-parser`).
-- `#[\Override]` on a member of a class, interface or anonymous class with no parent, interface or trait, as in `class A { #[\Override] function f() {} }`, is an error (`A::f() has #[\Override] attribute, but no matching parent method exists`), and from PHP 8.6 also on a class constant (`php-rs-parser`).
 
 ## [0.29.1] - 2026-11-10
 

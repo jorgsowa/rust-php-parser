@@ -20,3 +20,13 @@ fn import_clashing_with_class_is_not_a_parse_error() {
         Vec::<String>::new()
     );
 }
+
+#[test]
+fn override_without_parent_member_is_not_a_parse_error() {
+    for code in [
+        "<?php class A { #[\\Override] function f() {} }",
+        "<?php class A { #[\\Override] const X = 1; }",
+    ] {
+        assert_eq!(parse_errors(code), Vec::<String>::new(), "{code}");
+    }
+}
