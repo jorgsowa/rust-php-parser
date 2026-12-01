@@ -27,8 +27,8 @@ pub enum PhpVersion {
     /// PHP 8.5 — pipe operator (`|>`), `clone` with property overrides, `final` promoted properties,
     ///           asymmetric visibility on static properties.
     Php85,
-    /// PHP 8.6 (unreleased) — partial function application (`?`/`...` call-argument placeholders),
-    ///           readonly property defaults.
+    /// PHP 8.6 — partial function application (`?`/`...` call-argument placeholders),
+    ///           readonly property defaults, `#[\Override]` on class constants.
     #[default]
     Php86,
 }

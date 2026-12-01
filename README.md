@@ -67,7 +67,7 @@ let result = parse_with(
 assert!(!result.errors.is_empty());
 ```
 
-Supported versions: `Php74`, `Php80`, `Php81`, `Php82`, `Php83`, `Php84`, `Php85`, `Php86` (unreleased).
+Supported versions: `Php74`, `Php80`, `Php81`, `Php82`, `Php83`, `Php84`, `Php85`, `Php86`.
 
 ### Error recovery
 
