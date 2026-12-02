@@ -81,7 +81,7 @@ jobs:
 
       - uses: Swatinem/rust-cache@v2.9.3
 
-      - uses: taiki-e/install-action@v2.90.3
+      - uses: taiki-e/install-action@v2.90.12
         with:
           tool: cargo-semver-checks
 
@@ -96,7 +96,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - uses: EmbarkStudios/cargo-deny-action@v2.1.1
+      - uses: EmbarkStudios/cargo-deny-action@v2.1.5
 
   php-syntax:
     name: PHP Syntax (${{ matrix.php-version }})
@@ -207,7 +207,7 @@ jobs:
         with:
           key: coverage
 
-      - uses: taiki-e/install-action@v2.90.3
+      - uses: taiki-e/install-action@v2.90.12
         with:
           tool: cargo-llvm-cov
 
