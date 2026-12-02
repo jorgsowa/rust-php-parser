@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.30.1] - 2026-12-02
+
+No user-facing changes.
+
 ## [0.30.0] - 2026-12-01
 
 PHP 8.6 is the default target version, and more writes to Closure creations and built-in calls are rejected as PHP rejects them.
@@ -950,7 +954,8 @@ No user-facing changes.
 
 Initial release: a recursive descent PHP parser for PHP 8.3 syntax with arena allocation, zero-copy string borrowing, error recovery and nikic/PHP-Parser corpus compatibility.
 
-[Unreleased]: https://github.com/jorgsowa/rust-php-parser/compare/v0.30.0...HEAD
+[Unreleased]: https://github.com/jorgsowa/rust-php-parser/compare/v0.30.1...HEAD
+[0.30.1]: https://github.com/jorgsowa/rust-php-parser/compare/v0.30.0...v0.30.1
 [0.30.0]: https://github.com/jorgsowa/rust-php-parser/compare/v0.29.1...v0.30.0
 [0.29.1]: https://github.com/jorgsowa/rust-php-parser/compare/v0.29.0...v0.29.1
 [0.29.0]: https://github.com/jorgsowa/rust-php-parser/compare/v0.28.0...v0.29.0
