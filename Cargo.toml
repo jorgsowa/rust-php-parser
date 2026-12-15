@@ -40,7 +40,7 @@ serde = { version = "1.0.166", features = ["derive"] }
 insta = "1"
 serde_json = { version = "1.0.100" }
 criterion = { version = "0.8", features = ["html_reports"] }
-walkdir = "2.3"
+walkdir = "3.1"
 ignore = "0.4"
 mimalloc = { version = "0.1.30", default-features = false }
 memchr = "2.5"
